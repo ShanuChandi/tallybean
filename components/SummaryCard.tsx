@@ -1,25 +1,82 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import Animated, {
+  SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  interpolate,
+  interpolateColor,
+  Extrapolation,
+} from 'react-native-reanimated';
 import { theme } from '../constants/theme';
+
+const HEADER_CONTENT_HEIGHT = 84; // paddingTop(16) + icon(44) + paddingBottom(24)
 
 interface SummaryCardProps {
   todaySpend: string;
   weekSpend: string;
   monthSpend: string;
+  scrollY?: SharedValue<number>;
+  safeAreaTop?: number;
+  headerContentHeight?: number;
 }
 
-export default function SummaryCard({ todaySpend, weekSpend, monthSpend }: SummaryCardProps) {
+export default function SummaryCard({ todaySpend, weekSpend, monthSpend, scrollY, safeAreaTop = 0, headerContentHeight = HEADER_CONTENT_HEIGHT }: SummaryCardProps) {
+  const defaultScrollY = useSharedValue(0);
+  const sv = scrollY ?? defaultScrollY;
+
+  const topPadding = safeAreaTop + headerContentHeight;
+  const initialMarginTop = topPadding + 16;
+  const HEADER_ACTIVE_Y = 80;
+
+  const cardStyle = useAnimatedStyle(() => ({
+    borderTopColor: interpolateColor(
+      sv.value,
+      [0, initialMarginTop],
+      [theme.colors.cardDarkBorder, theme.colors.cardDark]
+    ),
+    borderTopLeftRadius: interpolate(sv.value, [0, initialMarginTop], [32, 0], Extrapolation.CLAMP),
+    borderTopRightRadius: interpolate(sv.value, [0, initialMarginTop], [32, 0], Extrapolation.CLAMP),
+    borderBottomLeftRadius: interpolate(sv.value, [0, HEADER_ACTIVE_Y + initialMarginTop], [32, 24], Extrapolation.CLAMP),
+    borderBottomRightRadius: interpolate(sv.value, [0, HEADER_ACTIVE_Y + initialMarginTop], [32, 24], Extrapolation.CLAMP),
+    elevation: interpolate(sv.value, [0, 40 + initialMarginTop], [10, 4], Extrapolation.CLAMP),
+    marginBottom: interpolate(sv.value, [0, HEADER_ACTIVE_Y + initialMarginTop], [32, 16], Extrapolation.CLAMP),
+    paddingTop: interpolate(sv.value, [initialMarginTop, HEADER_ACTIVE_Y + initialMarginTop], [24, 0], Extrapolation.CLAMP),
+  }));
+
+  const containerStyle = useAnimatedStyle(() => ({
+    // Card physically scrolls up from initialMarginTop to topPadding (which leaves it nicely directly under the fixed header)
+    marginTop: interpolate(sv.value, [0, initialMarginTop], [initialMarginTop, topPadding], Extrapolation.CLAMP),
+    // Side margins collapse as we scroll up towards the header
+    paddingHorizontal: interpolate(sv.value, [0, initialMarginTop], [16, 0], Extrapolation.CLAMP),
+  }));
+
+  const orb1Style = useAnimatedStyle(() => ({
+    opacity: interpolate(sv.value, [0, initialMarginTop], [0.25, 0], Extrapolation.CLAMP),
+  }));
+
+  const topRowStyle = useAnimatedStyle(() => ({
+    marginBottom: interpolate(sv.value, [initialMarginTop, HEADER_ACTIVE_Y + initialMarginTop], [28, 0], Extrapolation.CLAMP),
+  }));
+
+  const bottomRowStyle = useAnimatedStyle(() => ({
+    maxHeight: interpolate(sv.value, [initialMarginTop, HEADER_ACTIVE_Y + initialMarginTop], [200, 0], Extrapolation.CLAMP),
+    opacity: interpolate(sv.value, [initialMarginTop, 50 + initialMarginTop], [1, 0], Extrapolation.CLAMP),
+    overflow: 'hidden' as const,
+  }));
+
   return (
-    <View style={styles.summaryWidget}>
-      {/* Decorative Glowing Orbs */}
-      <View style={styles.glowOrb1} />
-      <View style={styles.glowOrb2} />
-      
-      <View style={styles.summaryTop}>
+    <Animated.View style={containerStyle}>
+      <Animated.View style={[styles.summaryWidget, cardStyle]}>
+        {/* Decorative Glowing Orbs */}
+        <Animated.View style={[styles.glowOrb1, orb1Style]} />
+        <View style={styles.glowOrb2} />
+
+      <Animated.View style={[styles.summaryTop, topRowStyle]}>
         <View style={styles.summaryTopLeft}>
           <Text style={styles.summarySubtitle}>TODAY'S SPENDS</Text>
-          <Text 
+          <Text
             style={styles.summaryTitle}
             adjustsFontSizeToFit
             numberOfLines={1}
@@ -30,42 +87,45 @@ export default function SummaryCard({ todaySpend, weekSpend, monthSpend }: Summa
         <View style={styles.iconWrapper}>
           <MaterialIcons name="auto-graph" size={28} color="#fff" />
         </View>
-      </View>
-      
-      <View style={styles.summaryBottomRow}>
-        <View style={styles.summaryBottomBox}>
-          <Text style={styles.summarySmallTitle}>THIS WEEK</Text>
-          <Text 
-            style={styles.summarySmallValue}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {weekSpend}
-          </Text>
+      </Animated.View>
+
+      <Animated.View style={bottomRowStyle}>
+        <View style={styles.summaryBottomRow}>
+          <View style={styles.summaryBottomBox}>
+            <Text style={styles.summarySmallTitle}>THIS WEEK</Text>
+            <Text
+              style={styles.summarySmallValue}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {weekSpend}
+            </Text>
+          </View>
+          <View style={styles.summaryDividerVert} />
+          <View style={styles.summaryBottomBox}>
+            <Text style={styles.summarySmallTitle}>THIS MONTH</Text>
+            <Text
+              style={styles.summarySmallValue}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {monthSpend}
+            </Text>
+          </View>
         </View>
-        <View style={styles.summaryDividerVert} />
-        <View style={styles.summaryBottomBox}>
-          <Text style={styles.summarySmallTitle}>THIS MONTH</Text>
-          <Text 
-            style={styles.summarySmallValue}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {monthSpend}
-          </Text>
-        </View>
-      </View>
-    </View>
+      </Animated.View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   summaryWidget: {
     backgroundColor: theme.colors.cardDark,
-    marginHorizontal: 24,
-    borderRadius: 32,
+    // borderBottomLeftRadius: 32, // handled by animation
+    // borderBottomRightRadius: 32, // handled by animation
     padding: 24,
-    marginBottom: 32,
+    // marginBottom: 32, // handled by animation
     position: 'relative',
     overflow: 'hidden',
     shadowColor: theme.colors.cardDark,
@@ -78,13 +138,12 @@ const styles = StyleSheet.create({
   },
   glowOrb1: {
     position: 'absolute',
-    top: -50,
-    right: -20,
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: theme.colors.orb1,
-    opacity: 0.25,
+    top: -10,
+    right: -10,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: theme.colors.orb2,
   },
   glowOrb2: {
     position: 'absolute',
@@ -93,14 +152,13 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: theme.colors.orb2,
+    backgroundColor: theme.colors.orb1,
     opacity: 0.2,
   },
   summaryTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 28,
   },
   summaryTopLeft: {
     flex: 1,

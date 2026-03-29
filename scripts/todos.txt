@@ -1,0 +1,3 @@
+add credit cards, cash, debit cards etc - spend sourse
+income - salary, freelance, etc
+spending limits for each category per month

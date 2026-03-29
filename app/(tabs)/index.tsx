@@ -1,13 +1,32 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useMemo, useRef, useState } from 'react';
-import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Animated as RNAnimated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  interpolateColor,
+  interpolate,
+  Extrapolation,
+} from 'react-native-reanimated';
+import { useScrollToTop } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AddExpenseModal from '../../components/AddExpenseModal';
 import AnimatedCalendar from '../../components/AnimatedCalendar';
 import BeanConfetti, { BeanConfettiRef } from '../../components/BeanConfetti';
 import SummaryCard from '../../components/SummaryCard';
+import {
+  CATEGORIES,
+  COLOR_MAP,
+  SUMMARY,
+  formatLKR,
+  getExpensesForDate,
+  getMonthTotal,
+  getWeekTotal,
+} from '../../constants/dummyData';
 import { theme } from '../../constants/theme';
 
 export default function Dashboard() {
@@ -15,8 +34,68 @@ export default function Dashboard() {
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const confettiRef = useRef<BeanConfettiRef>(null);
-  const beanScale = useRef(new Animated.Value(1)).current;
-  const beanRotate = useRef(new Animated.Value(0)).current;
+  const insets = useSafeAreaInsets();
+  const beanScale = useRef(new RNAnimated.Value(1)).current;
+  const beanRotate = useRef(new RNAnimated.Value(0)).current;
+  const scrollY = useSharedValue(0);
+  const scrollRef = useRef<any>(null);
+  useScrollToTop(scrollRef);
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => { scrollY.value = event.contentOffset.y; },
+  });
+
+  // HEADER_CONTENT_HEIGHT = paddingTop(16) + icon(44) + paddingBottom(24) = 84
+  const HEADER_CONTENT_HEIGHT = 84;
+
+  const fixedHeaderBgStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      scrollY.value,
+      [0, 80],
+      [theme.colors.background, theme.colors.cardDark],
+    ),
+  }));
+
+  const headerTitleStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      scrollY.value,
+      [0, 60],
+      [theme.colors.textTitle, '#ffffff'],
+    ),
+  }));
+
+  const fixedHeaderOrbStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      scrollY.value,
+      [40, 80],
+      [0, 0.25],
+      Extrapolation.CLAMP
+    ),
+  }));
+
+  // ── Data derived from dummyData ──────────────────────────────────
+  const selectedDateExpenses = useMemo(() => getExpensesForDate(selectedDate), [selectedDate]);
+
+  /** Total spend for the selected date (formatted) */
+  const selectedDayTotal = useMemo(() =>
+    formatLKR(selectedDateExpenses.reduce((sum, e) => sum + e.amount, 0)),
+    [selectedDateExpenses]
+  );
+
+  /** Per-category spend for the selected date */
+  const categorySpendMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const exp of selectedDateExpenses) {
+      map[exp.categoryId] = (map[exp.categoryId] ?? 0) + exp.amount;
+    }
+    return map;
+  }, [selectedDateExpenses]);
+
+  /** SummaryCard values: today is always "today", week/month from dummyData */
+  const summaryValues = useMemo(() => ({
+    todaySpend:  selectedDate === todayStr ? SUMMARY.todaySpend  : selectedDayTotal,
+    weekSpend:   formatLKR(getWeekTotal(selectedDate)),
+    monthSpend:  formatLKR(getMonthTotal(selectedDate)),
+  }), [selectedDate, todayStr, selectedDayTotal]);
 
   const handleBeanPress = () => {
     
@@ -49,34 +128,34 @@ export default function Dashboard() {
     // Phase 2: Hold at peak for 200ms
     // Phase 3: Rapid L→R→L→R wiggle
     // Phase 4: Spring back to resting position smoothly
-    Animated.sequence([
+    RNAnimated.sequence([
       // Phase 1 — zoom + tilt simultaneously
-      Animated.parallel([
-        Animated.spring(beanScale, {
+      RNAnimated.parallel([
+        RNAnimated.spring(beanScale, {
           toValue: 1.35,
           friction: 6,
           tension: 180,
           useNativeDriver: true,
         }),
-        Animated.timing(beanRotate, {
+        RNAnimated.timing(beanRotate, {
           toValue: 18,
           duration: 150,
           useNativeDriver: true,
         }),
       ]),
       // Phase 2 — hold at peak (delay trick via 0-change timing)
-      Animated.delay(200),
+      RNAnimated.delay(200),
       // Phase 3 — wiggle: right is already at +18, go -18 → +14 → -10 → +6 → 0
-      Animated.sequence([
-        Animated.timing(beanRotate, { toValue: -18, duration: 90, useNativeDriver: true }),
-        Animated.timing(beanRotate, { toValue: 14, duration: 80, useNativeDriver: true }),
-        Animated.timing(beanRotate, { toValue: -10, duration: 70, useNativeDriver: true }),
-        Animated.timing(beanRotate, { toValue: 6, duration: 60, useNativeDriver: true }),
-        Animated.timing(beanRotate, { toValue: 0, duration: 55, useNativeDriver: true }),
+      RNAnimated.sequence([
+        RNAnimated.timing(beanRotate, { toValue: -18, duration: 90, useNativeDriver: true }),
+        RNAnimated.timing(beanRotate, { toValue: 14, duration: 80, useNativeDriver: true }),
+        RNAnimated.timing(beanRotate, { toValue: -10, duration: 70, useNativeDriver: true }),
+        RNAnimated.timing(beanRotate, { toValue: 6, duration: 60, useNativeDriver: true }),
+        RNAnimated.timing(beanRotate, { toValue: 0, duration: 55, useNativeDriver: true }),
       ]),
-      Animated.delay(150),
+      RNAnimated.delay(150),
       // Phase 4 — spring scale back to 1 with nice bounce
-      Animated.spring(beanScale, {
+      RNAnimated.spring(beanScale, {
         toValue: 1,
         friction: 4,
         tension: 120,
@@ -86,87 +165,76 @@ export default function Dashboard() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Top Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>
-            Tally<Text style={{ color: theme.colors.primary, fontFamily: 'Kavoon_400Regular' }}>Bean.</Text>
-          </Text>
-          <TouchableOpacity activeOpacity={1} onPress={handleBeanPress}>
-            <Animated.View style={{
-              transform: [
-                { scale: beanScale },
-                { rotate: beanRotate.interpolate({ inputRange: [-15, 15], outputRange: ['-15deg', '15deg'] }) },
-              ],
-            }}>
-              <Image 
-                source={require('../../assets/images/icon.svg')} 
-                style={{ width: 44, height: 44 }}
-                contentFit="contain"
-              />
-            </Animated.View>
-          </TouchableOpacity>
+    <View style={styles.container}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        stickyHeaderIndices={[0]}
+      >
+        {/* Index 0: Sticky Container for Summary + Calendar */}
+        <View style={{ backgroundColor: theme.colors.background, zIndex: 10, overflow: 'visible' }}>
+          <SummaryCard
+            todaySpend={summaryValues.todaySpend}
+            weekSpend={summaryValues.weekSpend}
+            monthSpend={summaryValues.monthSpend}
+            scrollY={scrollY}
+            safeAreaTop={insets.top}
+            headerContentHeight={HEADER_CONTENT_HEIGHT}
+          />
+
+          {/* Dynamic Calendar Header & Strip extracted to Reusable Component */}
+          <AnimatedCalendar 
+            selectedDate={selectedDate} 
+            onSelectDate={setSelectedDate} 
+          />
+
+          {/* Smooth gradient effectively blurring the hard margin as content scrolls underneath */}
+          <LinearGradient
+            colors={[theme.colors.background, 'rgba(246, 247, 248, 0)']}
+            style={{
+              position: 'absolute',
+              bottom: -24,
+              left: 0,
+              right: 0,
+              height: 24,
+            }}
+            pointerEvents="none"
+          />
         </View>
-
-        {/* Premium Summary Widget */}
-        {/* Premium Summary Widget */}
-        <SummaryCard 
-          todaySpend="LKR 1,500" 
-          weekSpend="LKR 12,450" 
-          monthSpend="LKR 48,200,000" 
-        />
-
-        {/* Dynamic Calendar Header & Strip extracted to Reusable Component */}
-        <AnimatedCalendar 
-          selectedDate={selectedDate} 
-          onSelectDate={setSelectedDate} 
-        />
 
         {/* Categories Section */}
         <View style={styles.categoriesSection}>
           <View style={styles.categoriesHeader}>
             <Text style={styles.categoriesTitle}>Quick Log</Text>
-            {/* <TouchableOpacity>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity> */}
           </View>
 
           <View style={styles.categoryList}>
-            <CategoryItem 
-              title="Traveling" 
-              subtitle="Today: LKR 450" 
-              icon="directions-bus" 
-              iconColor="#2563eb" 
-              iconBg="#dbeafe" 
-            />
-            <CategoryItem 
-              title="Foods" 
-              subtitle="Today: LKR 1,050" 
-              icon="restaurant" 
-              iconColor="#ea580c" 
-              iconBg="#ffedd5" 
-            />
-            <CategoryItem 
-              title="Utilities" 
-              subtitle="No activity today" 
-              icon="lightbulb" 
-              iconColor="#9333ea" 
-              iconBg="#f3e8ff" 
-            />
-            <CategoryItem 
-              title="Shopping" 
-              subtitle="Last: 2 days ago" 
-              icon="shopping-bag" 
-              iconColor="#db2777" 
-              iconBg="#fce7f3" 
-            />
+            {CATEGORIES.map((cat) => {
+              const spent = categorySpendMap[cat.id];
+              const colors = COLOR_MAP[cat.color];
+              const subtitle = spent
+                ? `Spent: ${formatLKR(spent)}`
+                : 'No activity';
+              return (
+                <CategoryItem
+                  key={cat.id}
+                  title={cat.title}
+                  subtitle={subtitle}
+                  icon={cat.icon}
+                  iconColor={colors.text}
+                  iconBg={colors.bg}
+                />
+              );
+            })}
           </View>
         </View>
         
         {/* Bottom Padding for floating nav and tab bar */}
         <View style={{height: 140}} />
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Floating Action Button */}
       <TouchableOpacity 
@@ -184,7 +252,31 @@ export default function Dashboard() {
       />
 
       <BeanConfetti ref={confettiRef} />
-    </SafeAreaView>
+
+      {/* Fixed Header — floats above everything, bg fades to transparent on scroll */}
+      <Animated.View style={[styles.fixedHeader, fixedHeaderBgStyle]} pointerEvents="box-none">
+        <Animated.View style={[styles.glowOrbTop, fixedHeaderOrbStyle]} pointerEvents="none" />
+        <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+          <Animated.Text style={[styles.headerTitle, { fontFamily: 'Nunito_700Bold' }, headerTitleStyle]}>
+            Tally<Text style={{ color: theme.colors.primary, fontFamily: 'Kavoon_400Regular' }}>Bean.</Text>
+          </Animated.Text>
+          <TouchableOpacity activeOpacity={1} onPress={handleBeanPress}>
+            <RNAnimated.View style={{
+              transform: [
+                { scale: beanScale },
+                { rotate: beanRotate.interpolate({ inputRange: [-15, 15], outputRange: ['-15deg', '15deg'] }) },
+              ],
+            }}>
+              <Image
+                source={require('../../assets/images/icon.svg')}
+                style={{ width: 44, height: 44 }}
+                contentFit="contain"
+              />
+            </RNAnimated.View>
+          </TouchableOpacity>
+        </View>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -212,6 +304,23 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
+  fixedHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 100,
+    overflow: 'hidden',
+  },
+  glowOrbTop: {
+    position: 'absolute',
+    top: -10,
+    right: -10,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: theme.colors.orb2,
+  },
   scrollContent: {
     paddingBottom: 20,
   },
@@ -220,7 +329,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingTop: 16,
     paddingBottom: 24,
   },
   headerTitle: {

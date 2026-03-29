@@ -3,6 +3,12 @@ import { StyleSheet, Text, View, Modal, TouchableOpacity, TextInput, ScrollView,
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import AddCategoryModal from './AddCategoryModal';
+import {
+  CATEGORIES,
+  COLOR_MAP,
+  QUICK_SUGGESTIONS,
+  type Category,
+} from '../constants/dummyData';
 import { theme } from '../constants/theme';
 
 interface AddExpenseModalProps {
@@ -10,50 +16,34 @@ interface AddExpenseModalProps {
   onClose: () => void;
 }
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-
-const SUGGESTIONS = [
-  { id: '1', title: 'Lunch', amount: '1200', categoryId: '1' },
-  { id: '2', title: 'Soap', amount: '250', categoryId: '3' },
-  { id: '3', title: 'Uber', amount: '400', categoryId: '2' },
-  { id: '4', title: 'Coffee', amount: '600', categoryId: '1' },
-  { id: '5', title: 'Fuel', amount: '3500', categoryId: '5' },
-];
-
-const INITIAL_CATEGORIES = [
-  { id: '1', title: 'Food', icon: 'restaurant', color: 'orange' },
-  { id: '2', title: 'Transport', icon: 'directions-car', color: 'blue' },
-  { id: '3', title: 'Shopping', icon: 'shopping-bag', color: 'purple' },
-  { id: '4', title: 'Health', icon: 'medical-services', color: 'emerald' },
-  { id: '5', title: 'Utilities', icon: 'lightbulb', color: 'amber' },
-];
-
-const CATEGORY_COLORS: Record<string, { bg: string, text: string, activeBg: string }> = {
-  red: { bg: '#fee2e2', text: '#ef4444', activeBg: '#fecaca' },
-  orange: { bg: '#ffedd5', text: '#ea580c', activeBg: '#fed7aa' },
-  amber: { bg: '#fef3c7', text: '#d97706', activeBg: '#fde68a' },
-  emerald: { bg: '#d1fae5', text: '#059669', activeBg: '#a7f3d0' },
-  teal: { bg: '#ccfbf1', text: '#14b8a6', activeBg: '#99f6e4' },
-  blue: { bg: '#dbeafe', text: '#2563eb', activeBg: '#bfdbfe' },
-  indigo: { bg: '#e0e7ff', text: '#6366f1', activeBg: '#c7d2fe' },
-  purple: { bg: '#f3e8ff', text: '#9333ea', activeBg: '#e9d5ff' },
-  pink: { bg: '#fce7f3', text: '#ec4899', activeBg: '#fbcfe8' },
-  rose: { bg: '#ffe4e6', text: '#f43f5e', activeBg: '#fecdd3' },
-};
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function AddExpenseModal({ visible, onClose }: AddExpenseModalProps) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [categories, setCategories] = useState(INITIAL_CATEGORIES);
+  const [categories, setCategories] = useState<Category[]>(CATEGORIES);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedSuggestion, setSelectedSuggestion] = useState<string | null>('1');
+  const [selectedSuggestion, setSelectedSuggestion] = useState<string | null>('qs-1');
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const suggestionsScrollRef = useRef<ScrollView>(null);
+  // Stores actual rendered width of each suggestion chip after layout
+  const chipWidthsRef = useRef<number[]>([]);
 
   const activeCategoryObj = categories.find(c => c.id === selectedCategory);
-  const activeColorTheme = activeCategoryObj ? CATEGORY_COLORS[activeCategoryObj.color].text : theme.colors.primary;
+  const activeColorTheme = activeCategoryObj ? COLOR_MAP[activeCategoryObj.color].text : theme.colors.primary;
   
+  // Reset form + reload categories from dummyData every time the modal opens
+  useEffect(() => {
+    if (visible) {
+      setDescription('');
+      setAmount('');
+      setCategories(CATEGORIES);
+      setSelectedCategory(null);
+      setSelectedSuggestion('qs-1');
+    }
+  }, [visible]);
+
   useEffect(() => {
     if (selectedCategory) {
       const index = categories.findIndex(c => c.id === selectedCategory);
@@ -65,6 +55,22 @@ export default function AddExpenseModal({ visible, onClose }: AddExpenseModalPro
       }
     }
   }, [selectedCategory, categories.length]);
+
+  /** Scroll the suggestions bar so chip at `index` is centred on screen */
+  const scrollSuggestionToCenter = (index: number) => {
+    const widths = chipWidthsRef.current;
+    if (!widths[index]) return;
+    // Sum widths of all chips before this one, plus the 8px gap between each
+    const GAP = 8;
+    const PADDING_LEFT = 24;
+    let offsetBefore = PADDING_LEFT;
+    for (let i = 0; i < index; i++) {
+      offsetBefore += (widths[i] ?? 0) + GAP;
+    }
+    const chipCenter = offsetBefore + (widths[index] ?? 0) / 2;
+    const scrollX = chipCenter - SCREEN_WIDTH / 2;
+    suggestionsScrollRef.current?.scrollTo({ x: Math.max(0, scrollX), animated: true });
+  };
 
   const handleKeyPress = (key: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -83,7 +89,7 @@ export default function AddExpenseModal({ visible, onClose }: AddExpenseModalPro
     setAmount('');
   };
 
-  const handleSuggestionPress = (suggestion: any, index: number) => {
+  const handleSuggestionPress = (suggestion: typeof QUICK_SUGGESTIONS[number], index: number) => {
     Haptics.selectionAsync();
     setDescription(suggestion.title);
     setAmount(suggestion.amount);
@@ -91,16 +97,12 @@ export default function AddExpenseModal({ visible, onClose }: AddExpenseModalPro
     if (suggestion.categoryId) {
       setSelectedCategory(suggestion.categoryId);
     }
-    
-    // Approx width of a suggestion chip is 110px
-    const ITEM_APPROX_WIDTH = 110; 
-    const offset = (index * ITEM_APPROX_WIDTH) - (SCREEN_WIDTH / 2) + (ITEM_APPROX_WIDTH / 2) + 24;
-    suggestionsScrollRef.current?.scrollTo({ x: Math.max(0, offset), animated: true });
+    scrollSuggestionToCenter(index);
   };
 
   const handleDescriptionSubmit = () => {
     if (selectedSuggestion) {
-      const matchItem = SUGGESTIONS.find(s => s.id === selectedSuggestion);
+      const matchItem = QUICK_SUGGESTIONS.find(s => s.id === selectedSuggestion);
       if (matchItem) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         setDescription(matchItem.title);
@@ -118,18 +120,15 @@ export default function AddExpenseModal({ visible, onClose }: AddExpenseModalPro
     
     const normalizedText = text.toLowerCase().trim();
     if (normalizedText.length > 0) {
-      const matchIndex = SUGGESTIONS.findIndex(s => s.title.toLowerCase().startsWith(normalizedText));
+      const matchIndex = QUICK_SUGGESTIONS.findIndex(s => s.title.toLowerCase().startsWith(normalizedText));
       
       if (matchIndex !== -1) {
-        const matchItem = SUGGESTIONS[matchIndex];
+        const matchItem = QUICK_SUGGESTIONS[matchIndex];
         setSelectedSuggestion(matchItem.id);
         if (matchItem.categoryId) {
           setSelectedCategory(matchItem.categoryId);
         }
-        
-        const ITEM_APPROX_WIDTH = 110; 
-        const offset = (matchIndex * ITEM_APPROX_WIDTH) - (SCREEN_WIDTH / 2) + (ITEM_APPROX_WIDTH / 2) + 24;
-        suggestionsScrollRef.current?.scrollTo({ x: Math.max(0, offset), animated: true });
+        scrollSuggestionToCenter(matchIndex);
       } else {
         setSelectedSuggestion(null);
       }
@@ -197,10 +196,10 @@ export default function AddExpenseModal({ visible, onClose }: AddExpenseModalPro
               contentContainerStyle={styles.suggestionsList}
               keyboardShouldPersistTaps="handled"
             >
-              {SUGGESTIONS.map((item, index) => {
+              {QUICK_SUGGESTIONS.map((item, index) => {
                 const isSelected = selectedSuggestion === item.id;
-                const chipBg = isSelected && activeCategoryObj ? CATEGORY_COLORS[activeCategoryObj.color].activeBg : (isSelected ? 'rgba(19, 127, 236, 0.1)' : '#f1f5f9');
-                const chipBorder = isSelected && activeCategoryObj ? CATEGORY_COLORS[activeCategoryObj.color].text : (isSelected ? 'rgba(19, 127, 236, 0.2)' : '#e2e8f0');
+                const chipBg = isSelected && activeCategoryObj ? COLOR_MAP[activeCategoryObj.color].activeBg : (isSelected ? 'rgba(19, 127, 236, 0.1)' : '#f1f5f9');
+                const chipBorder = isSelected && activeCategoryObj ? COLOR_MAP[activeCategoryObj.color].text : (isSelected ? 'rgba(19, 127, 236, 0.2)' : '#e2e8f0');
                 const chipText = isSelected ? activeColorTheme : '#475569';
 
                 return (
@@ -209,6 +208,9 @@ export default function AddExpenseModal({ visible, onClose }: AddExpenseModalPro
                     style={[styles.suggestionChip, { backgroundColor: chipBg, borderColor: chipBorder }]}
                     onPress={() => handleSuggestionPress(item, index)}
                     activeOpacity={0.7}
+                    onLayout={(e) => {
+                      chipWidthsRef.current[index] = e.nativeEvent.layout.width;
+                    }}
                   >
                     <Text style={[styles.suggestionText, { color: chipText }]}>
                       {item.title}  LKR {item.amount}
@@ -240,7 +242,7 @@ export default function AddExpenseModal({ visible, onClose }: AddExpenseModalPro
             <ScrollView ref={scrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryList}>
               {categories.map((cat) => {
                 const isActive = selectedCategory === cat.id;
-                const colors = CATEGORY_COLORS[cat.color];
+                const colors = COLOR_MAP[cat.color];
                 return (
                   <TouchableOpacity
                     key={cat.id}
@@ -340,7 +342,8 @@ export default function AddExpenseModal({ visible, onClose }: AddExpenseModalPro
         visible={isAddCategoryOpen}
         onClose={() => setIsAddCategoryOpen(false)}
         onSave={(newCategory) => {
-          setCategories(prev => [...prev, newCategory]);
+          // Cast the saved category to our shared Category type (compatible shape)
+          setCategories(prev => [...prev, newCategory as Category]);
           setSelectedCategory(newCategory.id);
         }}
       />

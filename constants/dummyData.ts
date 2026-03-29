@@ -48,6 +48,25 @@ export const CATEGORIES: Category[] = [
   { id: 'cat-10', title: 'Travel',     icon: 'flight',           color: 'pink'    },
 ];
 
+// ─── Quick Suggestions (Add Expense modal chips) ──────────────────
+export interface QuickSuggestion {
+  id: string;
+  title: string;
+  amount: string;   // string so it feeds directly into the amount TextInput state
+  categoryId: string;
+}
+
+export const QUICK_SUGGESTIONS: QuickSuggestion[] = [
+  { id: 'qs-1', title: 'Coffee',       amount: '450',  categoryId: 'cat-6'  },
+  { id: 'qs-2', title: 'Lunch',        amount: '850',  categoryId: 'cat-1'  },
+  { id: 'qs-3', title: 'Uber',         amount: '650',  categoryId: 'cat-2'  },
+  { id: 'qs-4', title: 'Groceries',    amount: '3500', categoryId: 'cat-7'  },
+  { id: 'qs-5', title: 'Dinner',       amount: '2200', categoryId: 'cat-1'  },
+  { id: 'qs-6', title: 'Pharmacy',     amount: '1200', categoryId: 'cat-4'  },
+  { id: 'qs-7', title: 'Bus Fare',     amount: '120',  categoryId: 'cat-2'  },
+  { id: 'qs-8', title: 'Electricity',  amount: '6200', categoryId: 'cat-5'  },
+];
+
 // ─── Expense ─────────────────────────────────────────────────────
 export interface Expense {
   id: string;
@@ -662,18 +681,56 @@ export const SUMMARY = {
   monthSpend:  formatLKR(getMonthTotal('2026-03-18')),
 };
 
-// ─── Bar-chart data for History screen (last 7 days) ─────────────
-// Values normalised to a 0-100 scale for the chart
-const last7Days = ['2026-03-12','2026-03-13','2026-03-14','2026-03-15','2026-03-16','2026-03-17','2026-03-18'];
-const last7Totals = last7Days.map(getDayTotal);
-const chartMax = Math.max(...last7Totals);
+// ─── Bar-chart data for History screen (dynamic weeks / months) ─────────────
+export const getMonthlyBarData = (baseDate: Date) => {
+  const year = baseDate.getFullYear();
+  const month = baseDate.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  
+  const weekTotals = [0, 0, 0, 0];
+  
+  for (let i = 1; i <= daysInMonth; i++) {
+    const mm = String(month + 1).padStart(2, '0');
+    const dd = String(i).padStart(2, '0');
+    const amount = getDayTotal(`${year}-${mm}-${dd}`);
+    
+    let w = Math.floor((i - 1) / 7);
+    if (w > 3) w = 3; // Append the last 2-3 extra days (e.g. 29th, 30th, 31st) strictly into Week 4
+    weekTotals[w] += amount;
+  }
+  
+  const chartMax = Math.max(...weekTotals, 1);
+  return weekTotals.map((tot, i) => ({
+    value: Math.round((tot / chartMax) * 100),
+    rawAmount: tot,
+    label: `Week ${i + 1}`,
+    dateString: baseDate.toISOString(), // satisfies typescript interface union
+  }));
+};
+export const getWeeklyBarData = (startDate: Date) => {
+  const days: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + i);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    days.push(`${yyyy}-${mm}-${dd}`);
+  }
+  const totals = days.map(getDayTotal);
+  const chartMax = Math.max(...totals, 1); // Avoid division by zero
+  
+  return days.map((date, i) => ({
+    value: Math.round((totals[i] / chartMax) * 100),
+    rawAmount: totals[i],
+    label: new Date(date).toLocaleDateString('en-US', { weekday: 'narrow' }),
+    dateString: date, // Keep full date around for formatting
+  }));
+};
 
-export const WEEKLY_BAR_DATA = last7Days.map((date, i) => ({
-  value: Math.round((last7Totals[i] / chartMax) * 100),
-  rawAmount: last7Totals[i],
-  label: new Date(date).toLocaleDateString('en-US', { weekday: 'narrow' }),
-  frontColor: '#137fec',
-}));
+// Snapshot for other modules if backwards compatibility defaults are needed
+const last7Days = ['2026-03-16','2026-03-17','2026-03-18','2026-03-19','2026-03-20','2026-03-21','2026-03-22'];
+export const WEEKLY_BAR_DATA = getWeeklyBarData(new Date(last7Days[0]));
 
 // ─── Subscriptions (unchanged from subscriptions.tsx) ─────────────
 export interface Subscription {

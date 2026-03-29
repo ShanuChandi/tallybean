@@ -1,8 +1,8 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Dimensions, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
 import { theme } from '../constants/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -181,16 +181,12 @@ export default function AnimatedCalendar({ selectedDate, onSelectDate }: Animate
           pointerEvents={isTodaySelected ? 'none' : 'auto'}
         >
           <TouchableOpacity onPress={goToToday} activeOpacity={0.8} style={styles.todayPillShadow}>
-            <LinearGradient
-              colors={[theme.colors.primaryGradientStart, theme.colors.primary, theme.colors.primaryGradientEnd]}
-              start={{ x: 0.1, y: 0.1 }}
-              end={{ x: 0.9, y: 1.2 }}
-              locations={[0, 0.4, 1]}
+            <View
               style={styles.todayPill}
             >
-              <MaterialIcons name="event-available" size={14} color="#fff" />
+              <MaterialIcons name="refresh" size={14} color="#fff" />
               <Text style={styles.todayPillText}>Today</Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         </Animated.View>
       </View>
@@ -205,7 +201,8 @@ export default function AnimatedCalendar({ selectedDate, onSelectDate }: Animate
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{
             paddingHorizontal: SIDE_PADDING,
-            paddingVertical: 24, // Prevents top/bottom shadow clipping
+            paddingTop: 8,
+            paddingBottom: 24, // Prevents bottom shadow clipping
             alignItems: 'center',
           }}
           snapToInterval={FULL_ITEM_WIDTH}
@@ -304,20 +301,20 @@ const CalendarDateItem = React.memo(({ item, index, scrollX, onPress }: {
         { marginHorizontal: ITEM_SPACING / 2 },
         { transform: [{ scale }], opacity: itemOpacity },
         // Add a subtle dynamic shadow for the active state
-        {
-          shadowColor: theme.colors.primary,
-          shadowOpacity: scrollX.interpolate({
-            inputRange: [
-              (index - 0.5) * FULL_ITEM_WIDTH,
-              index * FULL_ITEM_WIDTH,
-              (index + 0.5) * FULL_ITEM_WIDTH,
-            ],
-            outputRange: [0, 0.4, 0],
-            extrapolate: 'clamp',
-          }) as any,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 4 },
-        }
+        // {
+        //   shadowColor: theme.colors.primary,
+        //   shadowOpacity: scrollX.interpolate({
+        //     inputRange: [
+        //       (index - 0.5) * FULL_ITEM_WIDTH,
+        //       index * FULL_ITEM_WIDTH,
+        //       (index + 0.5) * FULL_ITEM_WIDTH,
+        //     ],
+        //     outputRange: [0, 0.4, 0],
+        //     extrapolate: 'clamp',
+        //   }) as any,
+        //   shadowRadius: 10,
+        //   shadowOffset: { width: 0, height: 4 },
+        // }
       ]}>
         {/* Inactive state content (dark text on white bg — always rendered) */}
         <Text style={[styles.calendarDay, { color: '#64748b' }]}>{item.day}</Text>
@@ -358,7 +355,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 0,
     height: 32,
   },
   calendarHeading: {
@@ -369,11 +366,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   todayPillShadow: {
-    shadowColor: theme.colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 4,
+    // shadowColor: theme.colors.primary,
+    // shadowOffset: { width: 0, height: 4 },
+    // shadowOpacity: 0.35,
+    // shadowRadius: 6,
+    // elevation: 4,
   },
   todayPill: {
     flexDirection: 'row',
@@ -382,7 +379,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     gap: 4,
-    borderWidth: 1,
+    backgroundColor: theme.colors.primary,
+    // borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.25)', // Inner glass reflection
   },
   todayPillText: {
@@ -401,10 +399,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     shadowColor: '#94a3b8',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.1,
     shadowRadius: 10,
     elevation: 3,
-    borderWidth: 1,
+    // borderWidth: 1,
     borderColor: '#f1f5f9',
   },
   activeOverlay: {

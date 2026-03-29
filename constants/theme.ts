@@ -4,8 +4,8 @@ export const theme = {
     primary: '#77bf13ff',
     primaryLight: 'rgba(101, 163, 13, 0.1)',
     primaryBorder: 'rgba(101, 163, 13, 0.2)',
-    primaryGradientStart: '#a3e635',
-    primaryGradientEnd: '#4d7c0f',
+    primaryGradientStart: '#cbf33aff',
+    primaryGradientEnd: '#0f7c59ff',
     
     // Backgrounds
     background: '#f6f7f8', // The main app background

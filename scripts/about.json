@@ -1,0 +1,70 @@
+{
+  "projectSpecification": {
+    "appName": "QuickExpenseTracker",
+    "description": "A fast, user-friendly expense tracking application with smart suggestions, recurring subscriptions, and seamless iOS integration.",
+    "techStack": {
+      "framework": "Expo (React Native)",
+      "language": "TypeScript",
+      "stateManagement": "Zustand",
+      "localStorage": "react-native-mmkv"
+    },
+    "coreFeatures": {
+      "expenseEntry": {
+        "oneTapAdd": {
+          "enabled": true,
+          "description": "Frictionless UI allowing users to add an expense with a single tap."
+        },
+        "smartSuggestions": {
+          "storageType": "MMKV",
+          "behavior": "As the user types (e.g., 'lun...'), the app synchronously queries MMKV to suggest previously saved expenses (e.g., 'Lunch') along with their historical pricing.",
+          "autoSave": "New expenses are automatically saved to MMKV for future quick use.",
+          "defaultSeedData": ["Lunch", "Soap", "Transport", "Coffee"]
+        },
+        "categorization": {
+          "enabled": true,
+          "defaultCategories": ["Traveling", "Foods", "Utilities", "Entertainment"],
+          "uiRequirement": "Each category title in the list/UI must have a dedicated 'Quick Add' button directly next to or in front of it to immediately add an expense under that specific category."
+        }
+      },
+      "dataVisualization": {
+        "summaries": {
+          "timeframes": ["Daily", "Weekly", "Monthly"],
+          "description": "Aggregated expense totals for the selected timeframes."
+        },
+        "calendarView": {
+          "componentType": "Horizontally scrollable calendar strip",
+          "interaction": "Clicking on a specific date filters and displays all expenses recorded on that date."
+        }
+      },
+      "automation": {
+        "recurringSubscriptions": {
+          "enabled": true,
+          "frequencies": ["Daily", "Weekly", "Monthly"],
+          "behavior": "Automatically adds the defined subscription amount to the user's expenses on the scheduled date without manual intervention."
+        }
+      },
+      "nativeIntegrations": {
+        "homeScreenWidget": {
+          "platform": "iOS / Android",
+          "displayData": [
+            "Today's total expense",
+            "This week's total expense",
+            "This month's total expense"
+          ],
+          "interactiveElements": [
+            "Quick Add New Expense Button (deep links to the app's add screen)"
+          ]
+        },
+        "cloudSync": {
+          "provider": "iCloud",
+          "behavior": "Automatic, silent background synchronization of the local MMKV database to the user's iCloud account for cross-device availability and backup."
+        }
+      }
+    },
+    "technicalRecommendations": {
+      "calendar": "Use 'react-native-calendars' or 'react-native-calendar-strip' for the horizontal scrolling component.",
+      "widgets": "Requires 'expo-apple-targets' or custom native code (EAS Build required) to create iOS widgets.",
+      "iCloudSync": "Use 'react-native-cloud-store' or custom Expo Config Plugins to interface with iCloud Key-Value store or CloudKit."
+    }
+  }
+}

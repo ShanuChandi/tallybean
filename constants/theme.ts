@@ -1,53 +1,34 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
+export const theme = {
+  colors: {
+    // Primary Brand Color (The main Green extracted from icon.png)
+    primary: '#77bf13ff',
+    primaryLight: 'rgba(101, 163, 13, 0.1)',
+    primaryBorder: 'rgba(101, 163, 13, 0.2)',
+    primaryGradientStart: '#a3e635',
+    primaryGradientEnd: '#4d7c0f',
+    
+    // Backgrounds
+    background: '#f6f7f8', // The main app background
+    surface: '#ffffff', // Cards, modals, white surfaces
+    surfaceMuted: '#f1f5f9', // Number pad, inactive chips, subtle backgrounds
 
-import { Platform } from 'react-native';
-
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
-export const Colors = {
-  light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
-  },
+    // The dark elegant slab (used in SummaryCard)
+    cardDark: '#0f172a',
+    cardDarkBorder: '#1e293b',
+    
+    // Typography
+    textTitle: '#0f172a',
+    textBody: '#1e293b',
+    textMuted: '#64748b',
+    textLight: '#94a3b8',
+    textInverse: '#ffffff',
+    
+    // Structure & Borders
+    border: '#e2e8f0',
+    borderLight: '#f1f5f9',
+    
+    // Decorative Chart Orbs (in SummaryCard)
+    orb1: '#a2ff00ff',
+    orb2: '#1dff70ff',
+  }
 };
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
